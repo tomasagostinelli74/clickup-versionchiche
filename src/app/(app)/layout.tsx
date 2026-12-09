@@ -31,8 +31,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   if (profile.role === "pending") {
     return (
       <Notice icon={<Clock size={22} />} title="Tu acceso está pendiente">
-        Entraste como <b>{profile.email}</b>, pero todavía no estás en el equipo. Pedile a un admin que te agregue
-        desde la sección <b>Equipo</b> y recargá esta página.
+        Entraste como <b>{profile.full_name ?? profile.email}</b>, pero un admin todavía no te aprobó. Pedile que
+        lo haga desde la sección <b>Equipo</b> y recargá esta página.
       </Notice>
     );
   }

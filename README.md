@@ -10,7 +10,7 @@ Gestor de tareas estilo ClickUp para el equipo de diseño. Next.js 16 + Tailwind
 - **Adjuntos** a un bucket privado de Supabase Storage (con preview de imágenes), **links de Figma con preview embebido** y links comunes.
 - **Comentarios e historial de actividad**: cada cambio de estado, prioridad, fechas, asignación, etc. queda registrado solo.
 - **Tiempo real**: lo que mueve un compañero aparece al instante.
-- **Login con magic link** y control de acceso: el primer usuario es admin; los demás entran si un admin invitó su email (si no, quedan "pendientes" hasta que los aprueben).
+- **Login solo con el nombre**, sin mails ni contraseñas: el primero que entra es admin y el resto entra como miembro (un admin puede bloquear a alguien desde Equipo).
 - Filtros por asignado, prioridad, etiqueta, búsqueda y "Mis tareas".
 
 ## Puesta en marcha
@@ -19,16 +19,11 @@ Gestor de tareas estilo ClickUp para el equipo de diseño. Next.js 16 + Tailwind
 
 En Supabase → **SQL Editor**, pegá y ejecutá todo [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql). Crea tablas, permisos (RLS), el bucket `attachments`, Realtime y un espacio/proyecto de ejemplo.
 
-### 2. Auth (magic link)
+### 2. Login por nombre
 
-En Supabase → **Authentication → URL Configuration**:
+Corré también [`supabase/migrations/0002_login_por_nombre.sql`](supabase/migrations/0002_login_por_nombre.sql) (hace que todos los que entran sean miembros). No hace falta configurar mails: la app crea los usuarios del lado del servidor con la secret key y no envía nada.
 
-- **Site URL**: la URL de Vercel (ej. `https://clickup-versionchiche.vercel.app`).
-- **Redirect URLs**: agregá `https://TU-DOMINIO.vercel.app/auth/callback`, `https://*-TU-USUARIO.vercel.app/auth/callback` (previews) y `http://localhost:3000/auth/callback`.
-
-> ⚠️ El servidor de mail que trae Supabase por defecto tiene un límite muy bajo de envíos por hora y puede solo mandar a emails de miembros de tu organización de Supabase. Para que todo el equipo reciba el link, configurá un SMTP propio en **Authentication → Emails → SMTP Settings** (Resend, Postmark, SendGrid, Gmail…).
-
-El link se tiene que abrir **en el mismo navegador** desde el que se pidió.
+> El acceso es abierto: quien tenga el link y escriba un nombre, entra. Usá siempre el mismo nombre para volver a tu cuenta.
 
 ### 3. Variables de entorno
 
@@ -36,18 +31,17 @@ El link se tiene que abrir **en el mismo navegador** desde el que se pidió.
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Project Settings → API → Project URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Project Settings → API Keys → **Publishable key** (`sb_publishable_…`) |
-
-Nunca uses la *secret key* en esta app: es de administrador y saltea la seguridad.
+| `SUPABASE_SECRET_KEY` | Project Settings → API Keys → **Secret key**. Solo se usa en el servidor para crear los usuarios; marcala como *Sensitive* en Vercel. Si la rotás, actualizala acá y redeployá. |
 
 ### 4. Deploy en Vercel
 
 1. Vercel → **Add New → Project** → importá este repo.
-2. Framework: Next.js (se detecta solo). Cargá las 2 variables de entorno.
-3. Deploy. Después actualizá la Site URL / Redirect URLs de Supabase con el dominio final.
+2. Framework: Next.js (se detecta solo). Cargá las 3 variables de entorno.
+3. Deploy.
 
 ### 5. Primer ingreso
 
-Entrá con tu email: el primer usuario queda como **admin**. Desde **Equipo** invitás los emails de tu equipo; cuando entren con magic link ya tienen acceso.
+Entrá escribiendo tu nombre: el primer usuario queda como **admin**. Pasale el link al equipo y que cada uno entre con su nombre.
 
 ## Desarrollo local
 
@@ -62,8 +56,7 @@ npm run dev
 ```
 src/
   app/
-    login/                 pantalla de login (magic link)
-    auth/callback/         intercambio del código del magic link por la sesión
+    login/                 pantalla de login por nombre (server action)
     (app)/                 rutas protegidas: layout con sidebar
       p/[projectId]/       vista de proyecto (?view=list|calendar|timeline, ?task=id)
       team/                perfil, invitaciones y roles
